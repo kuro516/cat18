@@ -114,6 +114,9 @@ button{font-family:inherit}
 .hud .stat-box{text-align:right;line-height:1.2}
 .hud .stat-box small{display:block;font-size:.7rem;color:var(--muted);font-weight:700}
 .hud .stat-box b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.hud .stat-box{flex:none}
+#hLim{white-space:nowrap;display:inline-block}
+#hWind{display:inline-block;min-width:3.3em;white-space:nowrap;text-align:right}
 .gasbar{width:96px;height:12px;border:2px solid var(--ink);border-radius:8px;background:#e7f3fb;overflow:hidden;margin-top:3px;display:inline-block}
 .gasbar i{display:block;height:100%;background:var(--teal)}
 .stage-wrap{position:relative}
@@ -149,7 +152,9 @@ button{font-family:inherit}
 .dcard .stat{justify-content:center}
 @media (max-width:560px){
   .hud{grid-template-columns:1fr}
-  .hud .stats{justify-content:space-between}
+  .hud .stats{justify-content:space-between;flex-wrap:nowrap;gap:8px}
+  .hud .stat-box b{font-size:1.05rem}
+  #hWind{text-align:left}
   .hud .stat-box{text-align:left}
   .ctrl{grid-template-columns:1fr 1fr}
   .ctrl .mid{grid-column:1/3;order:3}
@@ -947,8 +952,8 @@ function updateHUD(){
   if(!g)return;
   $('#hTime').textContent=fmt(g.t);
   const lim=g.st.limit;
-  if(lim.gas){$('#hLim').innerHTML=`<span class="gasbar"><i style="width:${Math.round(g.gas/g.gasMax*100)}%"></i></span>`;}
-  else{const left=lim.catches-g.catches;let s='';for(let i=0;i<lim.catches;i++)s+=i<left?'●':'○';$('#hLim').textContent=s;}
+  if(lim.gas){$('#hLim').style.fontSize='';$('#hLim').style.letterSpacing='';$('#hLim').innerHTML=`<span class="gasbar"><i style="width:${Math.round(g.gas/g.gasMax*100)}%"></i></span>`;}
+  else{const left=lim.catches-g.catches;let s='';for(let i=0;i<lim.catches;i++)s+=i<left?'●':'○';const hl=$('#hLim');hl.textContent=s;hl.style.fontSize=lim.catches>=9?'.8rem':'';hl.style.letterSpacing=lim.catches>=9?'-.12em':'';}
   const w=g.wind,a=Math.abs(w)/Math.max(.001,g.st.wind);
   $('#hWind').textContent=Math.abs(w)<.002?'・':(w>0?'→':'←').repeat(clamp(Math.ceil(Math.abs(w)/.02),1,3));
 }
