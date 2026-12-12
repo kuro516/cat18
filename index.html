@@ -127,8 +127,6 @@ button{font-family:inherit}
 .prog{margin:4px 0 0;text-align:center;font-size:.9rem;font-weight:700}
 .prog .chip{display:inline-block;margin:2px 3px;padding:2px 9px;border-radius:99px;border:2px solid var(--line,#8a7a6a);background:rgba(255,255,255,.6);font-size:.82rem}
 .prog .chip.ok{background:#bff0b0;border-color:#3c9a3c}
-#stuckBar{position:absolute;left:50%;top:38%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#fff;border:3px solid #3b2a20;border-radius:14px;padding:5px 10px;font-weight:900;font-size:.82rem;box-shadow:0 3px 0 rgba(0,0,0,.25);white-space:nowrap;color:#3b2a20}
-#stuckBar button{font:inherit;font-weight:900;border:2px solid #3b2a20;border-radius:10px;background:#ffd166;color:#3b2a20;padding:4px 12px;cursor:pointer}
 .tip{font-size:.85rem;color:var(--muted);text-align:center;overflow-wrap:anywhere}
 .ctrl{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;user-select:none;-webkit-user-select:none}
 .ctrl .grp{display:flex;gap:10px}
@@ -236,7 +234,6 @@ button{font-family:inherit}
   </div>
   <div class="stage-wrap">
     <canvas id="cv" width="960" height="540" aria-label="ゲーム画面"></canvas>
-    <div id="stuckBar" hidden><span id="stuckTxt">手がなくなったよ</span><button id="stuckBtn">やりなおす</button></div>
     <div class="result" id="result" hidden><div class="rbox" id="rbox"></div></div>
   </div>
   <p class="prog" id="hProg"></p>
@@ -553,7 +550,7 @@ function start(si){
      wt:0,wind:0,stuck:0,msg:'',msgT:0,parts:[],hx:110,hy:attach+16,lost:0,winHold:0,pops:[],progS:'',tickN:0,sp:0,zapCd:0,str:0,tut:(si===0&&!save.best[0])};
   g.gas=g.gasMax;
   g.maxLen=GY-8-attach;
-  $('#result').hidden=true;$('#stuckBar').hidden=true;paused=false;
+  $('#result').hidden=true;paused=false;
   updateHUDStatic();
   bgmMode='play';
   {const mx=Math.max(0,...g.c.cargo.filter(o=>o.req).map(o=>o.m));
@@ -892,8 +889,7 @@ function checkEnd(){
   const noCatches=lim.catches&&g.catches>=lim.catches&&g.state==='idle'&&!g.carried.length;
   const noGas=g.gasMax&&g.gas<=0&&g.state==='idle'&&!g.carried.length;
   if((noCatches||noGas)&&spawnedAll)g.stuck++;else g.stuck=0;
-  {const sb=$('#stuckBar'),show=g.stuck>30&&g.winHold===0&&!g.over;if(sb.hidden===show){sb.hidden=!show;if(show)$('#stuckTxt').textContent=noGas?'ガスがなくなったよ':'のこりの手がないよ';}}
-  if(g.stuck>150)fail(noGas?'ガスがなくなりました…':'のこりの手がなくなりました…');
+  if(g.stuck>60)fail(noGas?'ガスがなくなりました…':'のこりの手がなくなりました…');
 }
 const RV={S:4,A:3,B:2,C:1};
 const DEX=[
@@ -910,7 +906,7 @@ const DEX=[
  {k:'spring',name:'ばね玉',desc:'ぽんぽん跳ねる。かごに入れてなだめよう。'}
 ];
 const DEXN={};DEX.forEach(d=>{DEXN[d.k]=d.name;});
-function win(){$('#stuckBar').hidden=true;
+function win(){
   const sec=g.t/60,par=g.st.par;
   const rank=sec<=par?'S':sec<=par*1.5?'A':sec<=par*2?'B':'C';
   const prev=save.best[g.si];
@@ -928,7 +924,7 @@ function win(){$('#stuckBar').hidden=true;
   g.over='win';SFX.win();
   for(let i=0;i<60;i++)g.parts.push({x:W/2+(Math.random()-.5)*500,y:-10-Math.random()*120,vx:(Math.random()-.5)*2,vy:1+Math.random()*2,life:100+Math.random()*60,col:[RED,BLUE,YEL,GRN,'#ffffff'][i%5],s:4+Math.random()*5});
 }
-function fail(m){$('#stuckBar').hidden=true;g.over='fail';g.failMsg=m;SFX.fail();}
+function fail(m){g.over='fail';g.failMsg=m;SFX.fail();}
 function fmt(t){const s=t/60,m=Math.floor(s/60);return String(m).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0');}
 function showResult(){
   const r=g.result,box=$('#rbox');
@@ -1556,7 +1552,6 @@ $('#garBack').onclick=()=>{renderSelect();show('select');};
 $('#garBack2').onclick=()=>{renderSelect();show('select');window.scrollTo(0,0);};
 $('#pPause').onclick=e=>{setPause(!paused);e.currentTarget.blur();};
 $('#pRetry').onclick=()=>{start(g.si);};
-$('#stuckBtn').onclick=()=>{start(g.si);};
 $('#pMenu').onclick=()=>{curWorld=Math.floor(g.si/5);renderSelect();show('select');};
 $('#result').addEventListener('click',e=>{
   const b=e.target.closest('[data-r]');if(!b)return;const a=b.dataset.r;
