@@ -124,6 +124,11 @@ button{font-family:inherit}
 #cv{width:100%;aspect-ratio:16/9;display:block;border:3px solid var(--ink);border-radius:18px;background:#cdeefb;touch-action:none}
 .goal{margin:6px 0 2px;text-align:center;font-weight:700;font-size:.95rem;overflow-wrap:anywhere}
 .goal small{font-weight:400;color:var(--muted);font-size:.8rem}
+.prog{margin:4px 0 0;text-align:center;font-size:.9rem;font-weight:700}
+.prog .chip{display:inline-block;margin:2px 3px;padding:2px 9px;border-radius:99px;border:2px solid var(--line,#8a7a6a);background:rgba(255,255,255,.6);font-size:.82rem}
+.prog .chip.ok{background:#bff0b0;border-color:#3c9a3c}
+#stuckBar{position:absolute;left:50%;top:38%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#fff;border:3px solid #3b2a20;border-radius:14px;padding:5px 10px;font-weight:900;font-size:.82rem;box-shadow:0 3px 0 rgba(0,0,0,.25);white-space:nowrap;color:#3b2a20}
+#stuckBar button{font:inherit;font-weight:900;border:2px solid #3b2a20;border-radius:10px;background:#ffd166;color:#3b2a20;padding:4px 12px;cursor:pointer}
 .tip{font-size:.85rem;color:var(--muted);text-align:center;overflow-wrap:anywhere}
 .ctrl{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;user-select:none;-webkit-user-select:none}
 .ctrl .grp{display:flex;gap:10px}
@@ -231,8 +236,10 @@ button{font-family:inherit}
   </div>
   <div class="stage-wrap">
     <canvas id="cv" width="960" height="540" aria-label="ゲーム画面"></canvas>
+    <div id="stuckBar" hidden><span id="stuckTxt">手がなくなったよ</span><button id="stuckBtn">やりなおす</button></div>
     <div class="result" id="result" hidden><div class="rbox" id="rbox"></div></div>
   </div>
+  <p class="prog" id="hProg"></p>
   <p class="goal" id="hGoal"></p>
   <p class="tip" id="hTip"></p>
   <div class="ctrl">
@@ -311,6 +318,7 @@ const SFX={
   buy(){tone(660,.08,'square',.04);tone(990,.12,'square',.04,0,.07);},
   tick(){tone(900,.03,'square',.015);},
   stick(){tone(330,.14,'sine',.07,180);},
+  place(){tone(880,.09,'sine',.07);tone(1318.5,.14,'sine',.07,0,.08);},
   zap(){noise(.25,.1);tone(900,.22,'sawtooth',.05,-700);},
   click(){tone(1200,.05,'square',.05);tone(1600,.08,'square',.05,0,.05);}
 };
@@ -542,10 +550,10 @@ function start(si){
   const attach=110+102*s;
   g={si,st,c,b,bx:110,bvx:0,by:110,attach,len:16,state:'idle',carried:[],off:0,voff:0,bax:0,slip:0,
      catches:0,gasMax:st.limit.gas?st.limit.gas*b.gas*(1+.15*save.up.gas):0,gas:0,t:0,started:false,over:null,overT:0,
-     wt:0,wind:0,stuck:0,msg:'',msgT:0,parts:[],hx:110,hy:attach+16,lost:0,winHold:0,tickN:0,sp:0,zapCd:0,str:0,tut:(si===0&&!save.best[0])};
+     wt:0,wind:0,stuck:0,msg:'',msgT:0,parts:[],hx:110,hy:attach+16,lost:0,winHold:0,pops:[],progS:'',tickN:0,sp:0,zapCd:0,str:0,tut:(si===0&&!save.best[0])};
   g.gas=g.gasMax;
   g.maxLen=GY-8-attach;
-  $('#result').hidden=true;paused=false;
+  $('#result').hidden=true;$('#stuckBar').hidden=true;paused=false;
   updateHUDStatic();
   bgmMode='play';
   {const mx=Math.max(0,...g.c.cargo.filter(o=>o.req).map(o=>o.m));
@@ -869,6 +877,11 @@ function checkEnd(){
     if(lostReq>(st.lossAllowed||0)){fail('荷物が行方不明になりました…');return;}
   }
   const spawnedAll=!c.spawn||c.spawn.done>=c.spawn.n;
+  for(const o of req){
+    if(o.lost){o.zT=0;continue;}
+    if(inZone(o)){o.zT=(o.zT||0)+1;if(o.zT>=18&&!o.placed){o.placed=true;g.placedN=(g.placedN||0)+1;SFX.place();burst(o.x,o.y,'#ffe066',12,3);g.pops.push({x:o.x,y:o.y-(o.h||40)/2-14,t:0});}}
+    else{o.zT=0;o.placed=false;}
+  }
   if(spawnedAll&&req.length>0){
     const okCount=req.filter(o=>inZone(o)).length;
     const lostN=req.filter(o=>o.lost).length;
@@ -879,6 +892,7 @@ function checkEnd(){
   const noCatches=lim.catches&&g.catches>=lim.catches&&g.state==='idle'&&!g.carried.length;
   const noGas=g.gasMax&&g.gas<=0&&g.state==='idle'&&!g.carried.length;
   if((noCatches||noGas)&&spawnedAll)g.stuck++;else g.stuck=0;
+  {const sb=$('#stuckBar'),show=g.stuck>30&&g.winHold===0&&!g.over;if(sb.hidden===show){sb.hidden=!show;if(show)$('#stuckTxt').textContent=noGas?'ガスがなくなったよ':'のこりの手がないよ';}}
   if(g.stuck>150)fail(noGas?'ガスがなくなりました…':'のこりの手がなくなりました…');
 }
 const RV={S:4,A:3,B:2,C:1};
@@ -896,7 +910,7 @@ const DEX=[
  {k:'spring',name:'ばね玉',desc:'ぽんぽん跳ねる。かごに入れてなだめよう。'}
 ];
 const DEXN={};DEX.forEach(d=>{DEXN[d.k]=d.name;});
-function win(){
+function win(){$('#stuckBar').hidden=true;
   const sec=g.t/60,par=g.st.par;
   const rank=sec<=par?'S':sec<=par*1.5?'A':sec<=par*2?'B':'C';
   const prev=save.best[g.si];
@@ -914,7 +928,7 @@ function win(){
   g.over='win';SFX.win();
   for(let i=0;i<60;i++)g.parts.push({x:W/2+(Math.random()-.5)*500,y:-10-Math.random()*120,vx:(Math.random()-.5)*2,vy:1+Math.random()*2,life:100+Math.random()*60,col:[RED,BLUE,YEL,GRN,'#ffffff'][i%5],s:4+Math.random()*5});
 }
-function fail(m){g.over='fail';g.failMsg=m;SFX.fail();}
+function fail(m){$('#stuckBar').hidden=true;g.over='fail';g.failMsg=m;SFX.fail();}
 function fmt(t){const s=t/60,m=Math.floor(s/60);return String(m).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0');}
 function showResult(){
   const r=g.result,box=$('#rbox');
@@ -952,8 +966,17 @@ function updateHUDStatic(){
   $('#hLimLabel').textContent=st.limit.gas?'ガス':'キャッチのこり';
   updateHUD(true);
 }
+function updateProg(){
+  const rq=g.c.cargo.filter(o=>o.req);
+  let s;
+  if(g.c.spawn){const n=g.c.spawn.n;s=`お引っ越しの進み具合 ${Math.min(n,g.c.cargo.filter(o=>o.req&&o.placed).length)} / ${n}`;}
+  else{const done=rq.filter(o=>o.placed).length;s=`お引っ越しの進み具合 ${done} / ${rq.length}`;
+    if(rq.length<=6)s+='<br>'+rq.map(o=>`<span class="chip${o.placed?' ok':''}">${o.placed?'✓ ':''}${esc((KINDS[o.kind]||{}).name||o.kind)}</span>`).join('');}
+  if(s!==g.progS){g.progS=s;$('#hProg').innerHTML=s;}
+}
 function updateHUD(){
   if(!g)return;
+  updateProg();
   $('#hTime').textContent=fmt(g.t);
   const lim=g.st.limit;
   if(lim.gas){$('#hLim').style.fontSize='';$('#hLim').style.letterSpacing='';$('#hLim').innerHTML=`<span class="gasbar"><i style="width:${Math.round(g.gas/g.gasMax*100)}%"></i></span>`;}
@@ -1364,6 +1387,14 @@ function render(){
     c.fillStyle='#fff';c.font='900 18px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('!',wx,wy+1);
   }
   for(const p of g.parts){c.globalAlpha=clamp(p.life/30,0,1);c.fillStyle=p.col;c.fillRect(p.x,p.y,p.s,p.s);}c.globalAlpha=1;
+  for(const pp of g.pops){
+    pp.t++;const a=clamp(1-(pp.t-30)/20,0,1);if(a<=0)continue;
+    c.globalAlpha=a;c.font='900 22px "Zen Maru Gothic",sans-serif';c.textAlign='center';c.textBaseline='middle';
+    const yy=pp.y-pp.t*.6,tx='配置できた！',tw=c.measureText(tx).width+22;
+    c.fillStyle='#fffbe0';c.strokeStyle=INK;c.lineWidth=3;rr(c,pp.x-tw/2,yy-15,tw,30,10);c.fill();c.stroke();
+    c.fillStyle='#2e8b2e';c.fillText(tx,pp.x,yy+1);c.globalAlpha=1;
+  }
+  g.pops=g.pops.filter(pp=>pp.t<50);
   // message
   if(g.msgT>0){
     c.font='900 24px "Zen Maru Gothic",sans-serif';c.textAlign='center';c.textBaseline='middle';
@@ -1525,6 +1556,7 @@ $('#garBack').onclick=()=>{renderSelect();show('select');};
 $('#garBack2').onclick=()=>{renderSelect();show('select');window.scrollTo(0,0);};
 $('#pPause').onclick=e=>{setPause(!paused);e.currentTarget.blur();};
 $('#pRetry').onclick=()=>{start(g.si);};
+$('#stuckBtn').onclick=()=>{start(g.si);};
 $('#pMenu').onclick=()=>{curWorld=Math.floor(g.si/5);renderSelect();show('select');};
 $('#result').addEventListener('click',e=>{
   const b=e.target.closest('[data-r]');if(!b)return;const a=b.dataset.r;
