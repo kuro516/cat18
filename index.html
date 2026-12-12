@@ -106,6 +106,7 @@ button{font-family:inherit}
 .who{display:flex;gap:10px;align-items:center}
 .who canvas{width:46px;height:46px;flex:none;background:#fff6d6;border:2.5px solid var(--ink);border-radius:50%}
 .who .wt{min-width:0}
+.foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:22px 0 6px}
 .rbox .avatar{width:72px;height:72px;margin:0 auto;background:#fff6d6;border:3px solid var(--ink);border-radius:50%}
 .rbox .bubble{background:#fff6d6;border:2.5px solid var(--ink);border-radius:14px;padding:8px 12px;color:var(--ink);font-weight:700;font-size:.95rem}
 .hud .t1{font-weight:900;overflow-wrap:anywhere}
@@ -183,16 +184,17 @@ button{font-family:inherit}
 <section id="screen-select" hidden>
   <div class="bar">
     <h2>依頼いちらん</h2>
-    <div class="row"><span class="money" id="moneySel">0 G</span><button class="btn sec sm" id="selGarage">ガレージ</button><button class="btn sec sm" id="selDex">ずかん</button><button class="btn sec sm" id="selBack">タイトル</button></div>
+    <div class="row"><span class="money" id="moneySel">0 G</span><button class="btn sec sm" id="selGarage">ガレージ</button><button class="btn sec sm" id="selDex">ずかん</button><button class="btn sec sm" data-top>トップページへ</button></div>
   </div>
   <div class="tabs" role="tablist" id="tabs"></div>
   <div class="stages" id="stages"></div>
+  <div class="foot"><button class="btn sec" data-top>トップページへ</button></div>
 </section>
 
 <section id="screen-garage" hidden>
   <div class="bar">
     <h2>ガレージ</h2>
-    <div class="row"><span class="money" id="moneyGar">0 G</span><button class="btn sec sm" id="garBack">依頼いちらんへ</button></div>
+    <div class="row"><span class="money" id="moneyGar">0 G</span><button class="btn sec sm" id="garBack">依頼いちらんへ</button><button class="btn sec sm" data-top>トップページへ</button></div>
   </div>
   <div class="garage" id="garage"></div>
   <div class="bar"><h2>気球のそうび</h2><span class="msg" style="color:var(--muted);font-size:.85rem">すべての気球に共通で効きます</span></div>
@@ -205,15 +207,17 @@ button{font-family:inherit}
   <div class="skins" id="baskets"></div>
   <div class="bar" style="margin-top:22px"><h2>かざり</h2><span class="msg" style="color:var(--muted);font-size:.85rem">気球につけるかざり（1つえらべます）</span></div>
   <div class="skins" id="orns"></div>
+  <div class="foot"><button class="btn sec" id="garBack2">依頼いちらんへ</button><button class="btn sec" data-top>トップページへ</button></div>
 </section>
 
 <section id="screen-dex" hidden>
   <div class="bar">
     <h2>ずかん　<span id="dexCount"></span></h2>
-    <div class="row"><button class="btn sec sm" id="dexBack">依頼いちらんへ</button></div>
+    <div class="row"><button class="btn sec sm" id="dexBack">依頼いちらんへ</button><button class="btn sec sm" data-top>トップページへ</button></div>
   </div>
   <p class="tip" style="text-align:left;margin-bottom:12px">はじめて運んだ荷物がずかんに載ります（1種類につき +30 G）。ぜんぶそろうと、ごほうびがあります。</p>
   <div class="dex" id="dexList"></div>
+  <div class="foot"><button class="btn sec" id="dexBack2">依頼いちらんへ</button><button class="btn sec" data-top>トップページへ</button></div>
 </section>
 
 <section id="screen-play" hidden>
@@ -1514,9 +1518,11 @@ $('#pSound').onclick=()=>setMute(!save.mute);
 $('#btnDex').onclick=()=>{ac();bgmStart();renderDex();show('dex');};
 $('#selDex').onclick=()=>{renderDex();show('dex');};
 $('#dexBack').onclick=()=>{renderSelect();show('select');};
-$('#selBack').onclick=()=>show('title');
+$('#dexBack2').onclick=()=>{renderSelect();show('select');window.scrollTo(0,0);};
+document.querySelectorAll('[data-top]').forEach(b=>b.onclick=()=>show('title'));
 $('#selGarage').onclick=()=>{renderGarage();show('garage');};
 $('#garBack').onclick=()=>{renderSelect();show('select');};
+$('#garBack2').onclick=()=>{renderSelect();show('select');window.scrollTo(0,0);};
 $('#pPause').onclick=e=>{setPause(!paused);e.currentTarget.blur();};
 $('#pRetry').onclick=()=>{start(g.si);};
 $('#pMenu').onclick=()=>{curWorld=Math.floor(g.si/5);renderSelect();show('select');};
